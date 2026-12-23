@@ -1,0 +1,14 @@
+Input file:                example/diagram_t2d_summary_statistics.tsv.gz
+Title:                     DIAGRAM T2D
+Total rows read:           2032252
+Non-ADD rows excluded:     0
+Rows after TEST filter:    2032252
+Invalid/dropped rows:      0
+Zero P-values:             0
+Valid SNPs (denominator):  2032252
+Unique SNPs (valid rows):  2032252
+CHR outside 1-25:          0
+Lambda GC (lower.tail=F):  1.097
+Bonferroni threshold:      2.460e-08  (0.05 / n_valid)
+Suggestive threshold:      1.00e-05
+Significant SNPs:          180
