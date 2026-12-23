@@ -33,9 +33,11 @@ Output:
 Tested with 2,032,252 variants from the DIAGRAM T2D summary statistics dataset, yielding λGC = 1.097 and 180 variants below the Bonferroni threshold of 2.460e-08.
 
 **Manhattan**
+
 <img height="250" alt="Manhattan plot" src="output/manhattan.png" />
 
 **QQ plot**
+
 <img height="250" alt="QQ plot" src="output/qq_plot.png" />
 
 Dataset: [Formatted Public GWAS Summary Statistics](https://zenodo.org/records/7097794), compiled by Jean Morrison.
