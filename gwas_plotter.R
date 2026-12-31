@@ -61,10 +61,12 @@ if ("TEST" %in% names(dt)) {
 }
 n_after_test <- nrow(dt)
 
+# PLINK human coding: 23 = X, 24 = Y, 25 = XY (pseudoautosomal), 26 = MT
 chr_clean <- sub("^CHR", "", toupper(trimws(as.character(dt$CHR))))
 chr_clean[chr_clean == "X"] <- "23"
 chr_clean[chr_clean == "Y"] <- "24"
-chr_clean[chr_clean %in% c("MT", "M")] <- "25"
+chr_clean[chr_clean %in% c("XY", "PAR1", "PAR2")] <- "25"
+chr_clean[chr_clean %in% c("MT", "M")] <- "26"
 
 dt[, `:=`(
   CHR = suppressWarnings(as.numeric(chr_clean)),
@@ -80,16 +82,17 @@ n_valid <- nrow(dt_valid)
 if (n_valid == 0) stop("No valid rows remaining after cleaning CHR/BP/P.", call. = FALSE)
 
 n_unique_snp <- uniqueN(dt_valid$SNP)
-n_non_human_chr <- sum(!(dt_valid$CHR %in% 1:25))
+n_non_human_chr <- sum(!(dt_valid$CHR %in% 1:26))
 if (n_non_human_chr > 0) {
   warning(
-    sprintf("Found %d rows with chromosome values outside the standard human coding (1-25).", n_non_human_chr),
+    sprintf("Found %d rows with chromosome values outside the standard human coding (1-26).", n_non_human_chr),
     call. = FALSE
   )
 }
 
 n_zero_p <- sum(dt_valid$P == 0)
-p_floor <- 1e-300
+# Zeros must never plot below the smallest nonzero P
+p_floor <- min(1e-300, dt_valid$P[dt_valid$P > 0])
 dt_plot <- dt_valid[, .(CHR, BP, SNP, P = ifelse(P == 0, p_floor, P))]
 
 # --- 3. Thresholds, lambda_GC, and hit export ---
@@ -111,13 +114,17 @@ save_plot <- function(path, width, height, expr) {
   tryCatch(expr, finally = dev.off())
 }
 
+# Keep the Bonferroni line visible even when no SNP reaches it
+y_max <- ceiling(max(-log10(dt_plot$P), -log10(bonf_thresh))) + 1
+
 save_plot(file.path(output_dir, "manhattan.png"), 1200, 600,
   manhattan(
     as.data.frame(dt_plot),
     chr = "CHR", bp = "BP", snp = "SNP", p = "P",
     main = paste0(plot_title, " — Manhattan Plot"),
     genomewideline = -log10(bonf_thresh),
-    suggestiveline = -log10(sugg_thresh)
+    suggestiveline = -log10(sugg_thresh),
+    ylim = c(0, y_max)
   )
 )
 
@@ -129,7 +136,7 @@ save_plot(file.path(output_dir, "qq_plot.png"), 700, 700,
 fwrite(sig_snps, file.path(output_dir, "significant_snps.csv"))
 
 zero_p_msg <- if (n_zero_p > 0) {
-  sprintf("%d (underflowed; floored to %.0e for plots, raw P kept in CSV)", n_zero_p, p_floor)
+  sprintf("%d (underflowed; floored to %.3g for plots, raw P kept in CSV)", n_zero_p, p_floor)
 } else {
   "0"
 }
@@ -144,7 +151,7 @@ summary_lines <- c(
   paste("Zero P-values:            ", zero_p_msg),
   paste("Valid SNPs (denominator): ", n_valid),
   paste("Unique SNPs (valid rows): ", n_unique_snp),
-  paste("CHR outside 1-25:         ", n_non_human_chr),
+  paste("CHR outside 1-26:         ", n_non_human_chr),
   paste("Lambda GC (lower.tail=F): ", ifelse(is.finite(lambda_gc), sprintf("%.3f", lambda_gc), "NA")),
   paste("Bonferroni threshold:     ", formatC(bonf_thresh, format = "e", digits = 3), " (0.05 / n_valid)"),
   paste("Suggestive threshold:     ", formatC(sugg_thresh, format = "e", digits = 2)),
