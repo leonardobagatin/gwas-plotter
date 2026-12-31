@@ -20,7 +20,7 @@ When a TEST column is present, only additive tests (ADD) are retained.
 
 It calculates a Bonferroni threshold using the number of valid rows and estimates genomic inflation (λGC), assuming a 1-degree-of-freedom test.
 
-Zero p-values are replaced with 1e-300 for plotting only.
+For plots, zero p-values use 1e-300 or your smallest nonzero p-value.
 
 Output: 
 - `manhattan.png`
